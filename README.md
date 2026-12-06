@@ -2,7 +2,7 @@
 
 | | |
 |-|-|
-| **Time** | 75-90 min |
+| **Time** | 70-85 min |
 | **Cost** | free on a local cluster |
 | **You need** | Docker, kubectl, git, curl, Python 3 and a local Kubernetes cluster (kind, OrbStack or Docker Desktop) running |
 
@@ -10,7 +10,7 @@
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
 2. Clone **your fork** in your Ubuntu environment (WSL on Windows, your OrbStack machine on Mac).
-3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission.
+3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission. A word in angle brackets in a command, like `<handle>` or `<id>`, is a placeholder: replace it, brackets included, with your own value.
 4. Answer the questions in [`SUBMISSION.md`](SUBMISSION.md). Where a question asks for output, paste it in a code block. No screenshots needed.
 5. Commit and push. Open the **Actions** tab of your fork (click *I understand my workflows, go ahead and enable them* the first time). The **Lab check** shows what is still missing.
 6. When the check is green, **submit the URL of your fork** in the course platform.
@@ -22,7 +22,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif" width="300" alt="CPU rises above the 50 percent target and the replica count grows from 2 to 5, then shrinks again when the load drops"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=f3b716a5" width="300" alt="CPU rises above the 50 percent target and the replica count grows from 2 to 5, then shrinks again when the load drops"></p>
 
 ```text
 MISSION BRIEFING - Operation Lunch Rush
@@ -45,7 +45,7 @@ Kubernetes can do both of those things by itself, but only if you tell it **how 
 > - Stop the rush and watch the cluster give the pods back
 > - Tear down and prove it
 
-**Time:** 75-90 min | **Cost:** free on a local cluster | **You need:** Docker, `kubectl`, git, curl, Python 3 and a local Kubernetes cluster running (kind, OrbStack or Docker Desktop with Kubernetes enabled). Check with `kubectl get nodes`. Give Docker 4 CPUs and 6 GB of memory if you can.
+**Time:** 70-85 min | **Cost:** free on a local cluster | **You need:** Docker, `kubectl`, git, curl, Python 3 and a local Kubernetes cluster running (kind, OrbStack or Docker Desktop with Kubernetes enabled). Check with `kubectl get nodes`. Give Docker 4 CPUs and 6 GB of memory if you can.
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
@@ -66,13 +66,13 @@ kubectl get pods -n beanie -w
 
 ## Round 1 - Scout: measure what each pod really uses
 
-<p align="center"><img src="assets/gifs/recon.gif" width="640" alt="Terminal recording: the Beanie pods, their CPU use under almost no load, and no HorizontalPodAutoscaler yet"></p>
+<p align="center"><img src="assets/gifs/recon.gif?v=f97f6d2c" width="640" alt="Terminal recording: the Beanie pods, their CPU use under almost no load, and no HorizontalPodAutoscaler yet"></p>
 
 ```bash
 kubectl top pods -n beanie
 ```
 
-That is the cost of doing nothing. Now give the service a little work: a single client, a steady trickle.
+Right after the pods start, `kubectl top` can answer `metrics not available yet`: wait a minute and try again. The numbers you get are the cost of doing nothing. Now give the service a little work: a single client, a steady trickle.
 
 ```bash
 kubectl port-forward -n beanie svc/gateway 8000:8000 &
@@ -88,11 +88,45 @@ In another terminal, `kubectl top pods -n beanie` a few times. Note the CPU of o
 
 ## Round 2 - Build your defences: requests and HPAs
 
-1. In `k8s/base/gateway.yaml` and `k8s/base/menu.yaml` set a CPU request between **50m and 250m** that matches what you measured (a pod at rest should sit well below it; a pod doing real work should approach it). Apply.
+1. In `k8s/base/gateway.yaml` and `k8s/base/menu.yaml`, look at `resources.requests.cpu` (the starter already has a first guess) and set a CPU request between **50m and 250m** that matches what you measured (a pod at rest should sit well below it; a pod doing real work should approach it). Apply.
 2. Write `k8s/hpa.yaml` with **two** `HorizontalPodAutoscaler`s (`autoscaling/v2`): one for `gateway`, one for `menu`.
    - at least **2** replicas always (a rush should not start from a single pod), at most between **4 and 10**
    - scale on **CPU utilisation**, target between **40% and 80%**
    - a `behavior.scaleDown.stabilizationWindowSeconds` of **60** (the default is 300, which would make this lab take half an hour)
+
+<details>
+<summary>Stuck? Show the HPA for the gateway</summary>
+
+An HPA says **what to watch** (`scaleTargetRef`), **between how many pods** (`minReplicas`, `maxReplicas`) and **what to aim for** (`metrics`). The `behavior` block makes the scale-down wait only 60 seconds. This one is complete for the gateway; the one for `menu` is the same file part with `name: menu`, separated from it by a line with `---`:
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gateway
+  namespace: beanie
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gateway
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60
+```
+
+Copying it is fine for the shape. The numbers (`maxReplicas`, `averageUtilization`) are your decision, and question 2 asks you to defend them.
+
+</details>
 
 ```bash
 kubectl apply -f k8s/
@@ -147,7 +181,7 @@ Keep watching. The metrics drop immediately, but the pods do not: the HPA waits 
 
 ## Final - Prove it
 
-<p align="center"><img src="assets/gifs/verify.gif" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 15 of 15 after the load generator scaled the services up and back down"></p>
+<p align="center"><img src="assets/gifs/verify.gif?v=bb1ff4df" width="640" alt="Terminal recording: verify.sh ending with ALL CHECKS PASSED 15 of 15 after the load generator scaled the services up and back down"></p>
 
 ```bash
 ./verify.sh
@@ -170,7 +204,7 @@ It reads your HPAs and requests, then runs the lunch rush itself and measures: t
 <!-- teardown:start (generated by labs.py, do not edit) -->
 ## Tear down (mandatory)
 
-<p align="center"><img src="assets/gifs/teardown.gif" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 3 of 3"></p>
+<p align="center"><img src="assets/gifs/teardown.gif?v=23f3e152" width="640" alt="Terminal recording: teardown.sh then verify-teardown.sh ending with TEARDOWN VERIFIED 3 of 3"></p>
 
 Resources left behind cost money, keep doors open and pollute the next lab. Removing what you created is part of the job, so it is part of the submission: **you must prove it is gone**.
 
