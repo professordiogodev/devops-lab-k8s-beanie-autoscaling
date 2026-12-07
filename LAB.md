@@ -37,6 +37,8 @@ kubectl apply -f load/lunch-rush.yaml
 kubectl get pods -n beanie -w
 ```
 
+Run it **without** `sudo`.
+
 `setup.sh` also checks that the **metrics API** works (`kubectl top`) and installs `metrics-server` if it does not. The autoscaler can see nothing without it. `lunch-rush` is a provided load generator that starts with **0 replicas**. Read `load/lunch-rush.yaml.tpl` and `k8s/TODO.md`.
 
 ---
