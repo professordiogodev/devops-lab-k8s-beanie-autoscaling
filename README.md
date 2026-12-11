@@ -6,6 +6,9 @@
 | **Cost** | free on a local cluster |
 | **You need** | Docker, kubectl, git, curl, Python 3 and a local Kubernetes cluster (kind, OrbStack or Docker Desktop) running |
 
+> [!TIP]
+> **Read this the day before:** [`before.pdf`](before.pdf) is one page with the problem, the steps, the key ideas and the traps of this lab. It takes five minutes.
+
 ## How this lab works
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
@@ -22,7 +25,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif?v=f3b716a5" width="300" alt="CPU rises above the 50 percent target and the replica count grows from 2 to 5, then shrinks again when the load drops"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=3b006c2a" width="300" alt="CPU rises above the 50 percent target and the replica count grows from 2 to 5, then shrinks again when the load drops"></p>
 
 ```text
 MISSION BRIEFING - Operation Lunch Rush
